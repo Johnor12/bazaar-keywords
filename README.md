@@ -1,16 +1,13 @@
 # Bazaar Atlas
 
-[Explore the interactive charts](https://johnor12.github.io/bazaar-keywords/) · [SQLite database](docs/data/bazaar.sqlite) · [Card records](data/cards.csv) · [All distributions](docs/data/keywords.csv)
+[Explore the graph and table](https://johnor12.github.io/bazaar-keywords/) · [SQLite database](docs/data/bazaar.sqlite) · [Card records](data/cards.csv) · [All distributions](docs/data/keywords.csv)
 
-Do recent heroes in *The Bazaar* use more specialized keywords? In this sample, **Jules, Karnok and The Dragons average 0.179**, compared with **0.116 for Vanessa, Pygmalien and Dooley**. The difference is larger for items (0.207 vs 0.129) than for skills (0.144 vs 0.119). The pattern varies by release. Stelle has the lowest average, and Dooley’s Core is exclusive despite being an original hero’s keyword.
+Compare how common each keyword is in *The Bazaar* with how widely heroes share it. The default view covers **52 keywords on 1,053 items across eight heroes**. Neutral cards and skills are off by default.
 
-| Keyword | Concentration | Largest pool | Appearances in that pool | Neutral appearances |
-| --- | ---: | --- | ---: | ---: |
-| Tempo | 0.965 | The Dragons | 63 of 64 | 1 |
-| Rage | 0.798 | Karnok | 90 of 100 | 10 |
-| Weapon | 0.012 | Neutral | 95 of 548 | 95 |
-
-With Neutral excluded, both Tempo and Rage score 1. The [Debut Album](https://bazaarhub.gg/skills/debut-album) skill is the lone neutral Tempo match in this sample. Neutral Rage matches include [Inspired Rage](https://bazaarhub.gg/skills/inspired-rage) and [Needler](https://bazaarhub.gg/items/needler).
+- **Horizontal position** shows the concentration index on a linear scale from 0 (evenly shared) to 1 (one pool).
+- **Vertical position** shows the share of distinct items matching a keyword. Square root spacing makes small percentages easier to distinguish. For example, 156 of the 1,053 items match Tech, so its share is 14.8%.
+- **Filter keywords** lets you hide or isolate points without changing the denominator or the table. Select a point or table row to see matching cards and filter by pool. A numbered point groups keywords with identical coordinates.
+- **Include neutrals** adds the neutral pool. **Include skills** switches the denominator to all distinct items and skills in the selected pools. Both controls update the graph and table. With skills included, the table also offers a skills-only view.
 
 ## What the index measures
 
@@ -20,12 +17,12 @@ For one keyword, let each pool count be the number of matching cards, and divide
 (K × sum of squared shares − 1) / (K − 1)
 ```
 
-All nine pools are included by default, even those with no matches. A keyword spread evenly scores 0. A keyword in a single pool scores 1. The hero-only view drops neutral cards and recomputes over eight pools. Keywords with no matches in a view have no score.
+All eight hero pools count even if some have no matches. Including neutrals recomputes the index over nine pools. Keywords with no matches in a view have no score.
 
 - A card counts once per keyword in every explicitly named pool. Cards listed as shared by every hero go into Neutral. Shared skills can yield more pool appearances than distinct cards.
 - The keyword list is the union of a card’s **Tags** and **Relates to** fields. This covers card types, effects and mechanics the card interacts with. It counts a reference to a mechanic as well as directly providing it. No enchantment text or inferred text matches are added.
-- Each hero score is the mean index over its card–keyword pairs. For example, ten cards with Rage give Rage ten times the weight of a keyword on one card. The two groups of three each average their heroes equally. Mak and Stelle are shown individually. See the [release chronology](https://senseos.gg/guides/the-bazaar/all-heroes/).
-- This is a descriptive comparison of card pools grouped by hero release order. It cannot establish how keywords were distributed at launch. Pool size, changes between patches and undercoverage can affect the results. Shop frequency and player behavior are outside the sample.
+- A card can match multiple keywords, so the shares can add up to more than 100%. In the table’s Shares mode, the first percentage is the fraction of the sample matching the keyword. Pool percentages divide the keyword’s appearances among the pools.
+- Pool size, changes between patches and undercoverage can affect the results. Shop frequency and player behavior are outside the sample.
 
 ## Data and coverage
 
@@ -33,11 +30,11 @@ On December 14, 2026, the [BazaarHub item directory](https://bazaarhub.gg/items)
 
 Candidate names came from [BazaarHub hero pools](https://bazaarhub.gg/heroes), [monsters](https://bazaarhub.gg/monsters), [trainers](https://bazaarhub.gg/trainers), [Bazaardex hero lists](https://www.bazaardex.com/heroes) and the older [Bazaar Builds item](https://bazaar-builds.net/db/items/) and [skill](https://bazaar-builds.net/db/skills/) indexes. Only the individual BazaarHub records supplied pool assignments and keywords. Merchant packages were excluded. A card with no listed keywords is retained if its card record could be verified. Missing records are omitted.
 
-The source extract is [data/cards.csv](data/cards.csv). Each row stores the card kind, source slug, name, pool names, tags, related mechanics, locale and approximate age of the search index entry at collection. Lists use a vertical bar. A few Chinese and Thai records use English labels for the same fields. The database preserves the corresponding source URL for each card. The build starts from these facts and makes no network requests. For updates, check source links, revise the CSV and [snapshot metadata](data/snapshot.json), rebuild, and review the findings above.
+The source extract is [data/cards.csv](data/cards.csv). Each row stores the card kind, source slug, name, pool names, tags, related mechanics, locale and approximate age of the search index entry at collection. Lists use a vertical bar. A few Chinese and Thai records use English labels for the same fields. The database preserves the corresponding source URL for each card. The build starts from these facts and makes no network requests. For updates, check source links, revise the CSV and [snapshot metadata](data/snapshot.json), rebuild, and verify the counts above.
 
 ## Run locally
 
-Open [docs/index.html](docs/index.html) directly in a browser. The charts work offline. Select a featured keyword or table row to see counts by type, select a pool to filter the matching cards, or select a hero to see what drives its score.
+Open [docs/index.html](docs/index.html) directly in a browser. The graph and table work offline.
 
 Rebuild and check with Python 3.10+ and Node 18+ using the standard libraries.
 
@@ -55,7 +52,7 @@ SELECT pool, items, skills, total
 FROM distribution WHERE keyword = 'Rage' ORDER BY total DESC;
 
 SELECT keyword, score, memberships FROM concentration
-WHERE scope = 'all' AND include_neutral = 1 ORDER BY score DESC;
+WHERE scope = 'item' AND include_neutral = 0 ORDER BY score DESC;
 
 SELECT name, kind, source_url FROM cards
 JOIN card_keywords ON cards.id = card_keywords.card

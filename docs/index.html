@@ -4,12 +4,12 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Keyword concentration in The Bazaar · Bazaar Atlas</title>
-  <meta name="description" content="Explore how items and skills share keywords across eight heroes and the neutral pool in The Bazaar. Compare individual cards and hero release order.">
+  <meta name="description" content="Explore how common each keyword is in The Bazaar and how its items and skills are distributed across heroes.">
   <link rel="icon" href="assets/mark.svg">
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="style.css?v=2">
   <script src="data/snapshot.js" defer></script>
-  <script src="analysis.js" defer></script>
-  <script src="app.js" defer></script>
+  <script src="analysis.js?v=2" defer></script>
+  <script src="app.js?v=2" defer></script>
 </head>
 <body id="top">
   <a class="skip" href="#keywords">Skip to keyword table</a>
@@ -17,54 +17,55 @@
     <nav class="wrap" aria-label="Main">
       <a href="#top" class="brand"><img src="assets/mark.svg" alt="" width="32" height="32">Bazaar Atlas</a>
       <div class="navlinks">
-        <a href="#keywords">Keywords</a>
-        <a href="#heroes">Heroes</a>
-        <a href="#method">Method</a>
-        <a class="git" href="https://github.com/Johnor12/bazaar-keywords" aria-label="Project on GitHub">GitHub ↗</a>
+        <a href="#keywords">Keyword table</a>
+        <a href="#method" id="methodLink">Method</a>
       </div>
     </nav>
     <div class="intro wrap">
-      <div class="kicker"><span class="rule"></span>The Bazaar &nbsp; / &nbsp; Card pool analysis</div>
       <h1>Keyword concentration</h1>
-      <p>Do newer heroes rely on keywords that other heroes rarely see?</p>
-      <div id="snapshot"></div>
+      <p>See how common each keyword is in The Bazaar and how widely heroes share it.</p>
     </div>
   </header>
   <main class="wrap">
-    <noscript>Enable JavaScript for the interactive charts, or <a href="data/keywords.csv">download the complete table</a>.</noscript>
-    <div class="scope">
-      <div class="segments" role="group" aria-label="Card type for all charts">
-        <button data-scope="all" aria-pressed="true">All cards</button>
-        <button data-scope="item" aria-pressed="false">Items</button>
-        <button data-scope="skill" aria-pressed="false">Skills</button>
+    <noscript>Enable JavaScript for the graph and table, or <a href="data/keywords.csv">download the complete table</a>.</noscript>
+    <section class="panel graph" aria-label="Keyword concentration and share">
+      <div class="scope">
+        <details id="filter">
+          <summary>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h5m4 0h9M3 17h9m4 0h5"/><circle cx="10" cy="7" r="2"/><circle cx="14" cy="17" r="2"/></svg>
+            Filter keywords <span id="selected" aria-live="polite"></span>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+          </summary>
+          <div class="menu">
+            <label class="search">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6.5"/><path d="m15 15 6 6"/></svg>
+              <input type="search" id="filterSearch" placeholder="Find a keyword" aria-label="Search graph keywords">
+            </label>
+            <div class="actions"><button class="textbtn" id="showAll">Show all</button><button class="textbtn" id="hideAll">Hide all</button></div>
+            <div id="choices"></div>
+          </div>
+        </details>
+        <span id="sample" aria-live="polite"></span>
+        <label class="toggle"><input type="checkbox" id="neutral" autocomplete="off"><span></span>Include neutrals</label>
+        <label class="toggle"><input type="checkbox" id="skills" autocomplete="off"><span></span>Include skills</label>
       </div>
-      <label class="toggle"><input type="checkbox" id="neutral" checked><span></span>Include neutral pool</label>
-    </div>
-    <section aria-label="Featured keywords">
-      <div id="featured"></div>
-      <div class="scale"><b>Concentration index</b><span>0 = evenly shared</span><i></i><span>1 = one pool only</span><a href="#method">How it works</a></div>
-    </section>
-    <section id="heroes">
-      <div class="eyebrow">Hero comparison</div>
-      <h2>Do later heroes stand apart?</h2>
-      <p id="takeaway" class="lead"></p>
-      <figure class="panel">
-        <div class="caption"><strong>Average keyword concentration</strong><span>Hero release order →</span></div>
+      <figure aria-labelledby="yTitle xTitle" aria-describedby="guide">
+        <div class="axis"><span id="yTitle">Share of items</span> <small>Square root scale</small></div>
         <div id="chart"></div>
-        <figcaption>Bars start at zero. Each card contributes once for each of its keywords. Select a hero to see which keywords contribute most to its average.</figcaption>
+        <div class="axis bottom"><small>Evenly shared</small><span id="xTitle">Concentration index</span><small>One pool only</small></div>
+        <figcaption id="guide">Select a point to explore its cards. A number marks keywords with identical values.</figcaption>
       </figure>
     </section>
     <section id="keywords">
-      <div class="eyebrow">Keyword explorer</div>
-      <div class="heading"><h2>Where each keyword appears</h2><a class="download" href="data/keywords.csv" download>↓ &nbsp;All results CSV</a></div>
-      <p class="lead">Select a row to inspect its items and skills. Darker cells show a larger share of that keyword’s appearances.</p>
+      <div class="heading"><h2>Keyword table</h2><a class="download" href="data/keywords.csv" download>Download CSV ↓</a></div>
       <div class="panel explorer">
         <div class="controls">
           <label class="search">
             <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6.5"/><path d="m15 15 6 6"/></svg>
-            <input id="search" type="search" placeholder="Find a keyword" aria-label="Find a keyword">
+            <input id="search" type="search" placeholder="Find a keyword" aria-label="Find a keyword in the table">
           </label>
-          <label class="check"><input type="checkbox" id="minimum">At least 10 cards</label>
+          <label class="check"><input type="checkbox" id="minimum"><span id="minimumLabel">At least 10 items</span></label>
+          <label class="check" id="skillFilter" hidden><input type="checkbox" id="skillsOnly" autocomplete="off">Skills only</label>
           <div class="segments" role="group" aria-label="Table cell format">
             <button data-mode="count" aria-pressed="true">Counts</button>
             <button data-mode="share" aria-pressed="false">Shares</button>
@@ -77,37 +78,31 @@
           </table>
         </div>
         <div id="empty" hidden>No keywords match. Try a different name or remove the minimum.</div>
-        <div class="footnote">The Cards column counts distinct cards. A shared skill counts once for each named hero, so a row’s pool counts can add up to more than its card count. A dot means zero.</div>
+        <div class="footnote">Select a row to explore its cards. Darker cells show a larger share of that keyword’s appearances. A dot means zero.</div>
       </div>
     </section>
-    <section id="method">
-      <div class="eyebrow">Behind the numbers</div>
-      <h2>How to read the index</h2>
+    <details id="method">
+      <summary>How the index works</summary>
       <div class="notes">
         <article>
-          <h3>One keyword, one score</h3>
-          <p>For each keyword, divide each pool’s card count by the sum across pools. Call those shares <em>p</em> and the number of pools <em>K</em>. The normalized Herfindahl index is</p>
+          <h3>Concentration</h3>
+          <p>Each pool’s share <em>p</em> is its number of matches divided by all pool appearances of that keyword. The normalized Herfindahl index uses all <em>K</em> pools, even those with no matches.</p>
           <div class="formula">(K × Σ p² − 1) / (K − 1)</div>
-          <p>Equal counts score 0. One pool holding every occurrence scores 1, even for a single card. The minimum filter helps you spot patterns with more examples.</p>
-          <p>The score measures raw counts. Larger pools have more opportunities to contain a keyword. This snapshot doesn’t measure shop odds, game balance or how cards changed over time.</p>
+          <p>Equal counts score 0. A keyword in just one pool scores 1, even if it appears only once. Including neutrals adds a ninth pool for cards shared by every hero.</p>
         </article>
         <article>
-          <h3>What counts as a match?</h3>
-          <p>A card matches a keyword if <a href="https://bazaarhub.gg/">BazaarHub</a> lists it under <b>Tags</b> or <b>Relates to</b>. This includes mechanics a card references. A keyword counts once per card in each eligible pool, regardless of tiers, repeated effects or enchantments.</p>
-          <p>Cards shared by every hero go into Neutral. When excluded, they leave the sample and the index uses eight pools. Cards listing several specific heroes stay in each of those pools.</p>
-          <p>Each hero’s bar is the mean index across all card–keyword pairs in that pool. Heroes follow <a href="https://senseos.gg/guides/the-bazaar/all-heroes/">release order</a>. The original three form one cohort. The comparison averages the hero scores in each group equally. Search and the minimum filter affect the table alone.</p>
+          <h3>Share of items</h3>
+          <p>A keyword’s share is the percentage of distinct items that list it under <b>Tags</b> or <b>Relates to</b> on <a href="https://bazaarhub.gg/">BazaarHub</a>. An item can match several keywords, so the percentages can add up to more than 100%.</p>
+          <p>Including skills adds them to both the matching cards and the total. A shared skill counts once for the graph’s share and once per named hero for the index. The vertical axis uses square root spacing to separate rare keywords. Hiding keywords affects only the graph.</p>
         </article>
       </div>
       <aside class="sources">
-        <div><h3>Snapshot coverage</h3><p id="coverage"></p></div>
-        <div class="downloads">
-          <a href="data/bazaar.sqlite" download>↓ SQLite database</a>
-          <a href="data/keywords.csv" download>↓ Full results CSV</a>
-        </div>
+        <p id="coverage"></p>
+        <a href="data/bazaar.sqlite" download>Download SQLite ↓</a>
       </aside>
-    </section>
+    </details>
   </main>
-  <footer class="wrap"><span>Independent fan analysis of The Bazaar. Game content belongs to its owners.</span><a href="#">Back to top ↑</a></footer>
+  <footer class="wrap"><span>Independent fan analysis of The Bazaar. Game content belongs to its owners.</span><a href="https://github.com/Johnor12/bazaar-keywords">GitHub ↗</a></footer>
   <dialog id="details" aria-labelledby="detailTitle">
     <div class="dialogHead"><div><div class="eyebrow" id="detailLabel"></div><h2 id="detailTitle"></h2></div><button id="close" aria-label="Close details">×</button></div>
     <div class="dialogBody" id="detailContent"></div>

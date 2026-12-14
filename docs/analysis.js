@@ -8,7 +8,7 @@ function concentration(counts) {
   return (counts.length * squares - total ** 2) / ((counts.length - 1) * total ** 2);
 }
 
-function analyze(snapshot, scope = "all", neutral = true) {
+function analyze(snapshot, scope = "item", neutral = false) {
   const pools = snapshot.pools.filter(p => neutral || p.release);
   const words = new Map();
   const sizes = pools.map(() => 0);
@@ -34,6 +34,8 @@ function analyze(snapshot, scope = "all", neutral = true) {
   for (const entry of rows) {
     entry.total = entry.counts.reduce((sum,n) => sum + n, 0);
     entry.score = concentration(entry.counts);
+    // A shared skill may contribute several pool appearances, but only one card.
+    entry.share = entry.cards.length / cards.length;
     entry.leader = entry.counts.indexOf(Math.max(...entry.counts));
   }
   const heroes = pools.filter(p => p.release).map((pool, id) => {
@@ -43,7 +45,7 @@ function analyze(snapshot, scope = "all", neutral = true) {
     return {...pool, id, n, size: sizes[id], driver: rows[strongest]?.word,
       score: n ? contributions.reduce((a,b) => a + b, 0) / n : null};
   });
-  return {cards, pools, rows, words, sizes, heroes};
+  return {scope, cards, pools, rows, words, sizes, heroes};
 }
 
 if (typeof module !== "undefined") module.exports = {analyze, concentration};
