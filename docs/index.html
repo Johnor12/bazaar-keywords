@@ -6,11 +6,11 @@
   <title>Keyword concentration in The Bazaar · Bazaar Atlas</title>
   <meta name="description" content="Explore how common each keyword is in The Bazaar and how its items and skills are distributed across heroes.">
   <link rel="icon" href="assets/mark.svg">
-  <link rel="stylesheet" href="style.css?v=3">
+  <link rel="stylesheet" href="style.css?v=4">
   <script src="data/snapshot.js" defer></script>
   <script src="analysis.js?v=2" defer></script>
   <script src="plot.js?v=3" defer></script>
-  <script src="app.js?v=3" defer></script>
+  <script src="app.js?v=4" defer></script>
 </head>
 <body id="top">
   <a class="skip" href="#keywords">Skip to keyword table</a>
@@ -47,9 +47,12 @@
           </div>
         </details>
         <span id="sample" aria-live="polite"></span>
-        <label class="check cutoff"><input type="checkbox" id="graphMinimum" checked autocomplete="off">More than 10 items</label>
+        <label class="check cutoff"><input type="checkbox" id="graphMinimum" checked autocomplete="off"><span id="cutoffLabel">More than 10 items</span></label>
         <label class="toggle"><input type="checkbox" id="neutral" autocomplete="off"><span></span>Include neutrals</label>
-        <label class="toggle"><input type="checkbox" id="skills" autocomplete="off"><span></span>Include skills</label>
+        <div class="segments" role="group" aria-label="Graph card type">
+          <button data-graph="item" aria-pressed="true">Items</button>
+          <button data-graph="skill" aria-pressed="false">Skills</button>
+        </div>
       </div>
       <figure aria-labelledby="yTitle xTitle" aria-describedby="guide">
         <div class="axis">
@@ -75,10 +78,9 @@
             <input id="search" type="search" placeholder="Find a keyword" aria-label="Find a keyword in the table">
           </label>
           <label class="check"><input type="checkbox" id="minimum"><span id="minimumLabel">At least 10 items</span></label>
-          <label class="check" id="skillFilter" hidden><input type="checkbox" id="skillsOnly" autocomplete="off">Skills only</label>
-          <div class="segments" role="group" aria-label="Table cell format">
-            <button data-mode="count" aria-pressed="true">Counts</button>
-            <button data-mode="share" aria-pressed="false">Shares</button>
+          <div class="segments" role="group" aria-label="Table card type">
+            <button data-table="item" aria-pressed="true">Items</button>
+            <button data-table="skill" aria-pressed="false">Skills</button>
           </div>
         </div>
         <div class="status"><span id="shown" aria-live="polite"></span><button class="textbtn" id="reset">Reset filters</button></div>
@@ -101,9 +103,9 @@
           <p>Equal counts score 0. A keyword in just one pool scores 1, even if it appears only once. Including neutrals adds a ninth pool for cards shared by every hero.</p>
         </article>
         <article>
-          <h3>Share of items</h3>
-          <p>A keyword’s share is the percentage of distinct items that list it under <b>Tags</b> or <b>Relates to</b> on <a href="https://bazaarhub.gg/">BazaarHub</a>. An item can match several keywords, so the percentages can add up to more than 100%.</p>
-          <p>Including skills adds them to both the matching cards and the total. A shared skill counts once for the graph’s share and once per named hero for the index. The vertical axis uses square root spacing to separate rare keywords. Hiding keywords affects only the graph.</p>
+          <h3>Share of items or skills</h3>
+          <p>A keyword’s share is the percentage of distinct items or skills that list it under <b>Tags</b> or <b>Relates to</b> on <a href="https://bazaarhub.gg/">BazaarHub</a>. A card can match several keywords, so shares can add up to more than 100%.</p>
+          <p>A shared skill counts once for the graph’s share and once per named hero for the index. The vertical axis uses square root spacing to separate rare keywords. The graph and table have independent card type and keyword filters.</p>
         </article>
       </div>
       <aside class="sources">

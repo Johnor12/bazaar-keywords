@@ -2,13 +2,14 @@
 
 [Explore the graph and table](https://johnor12.github.io/bazaar-keywords/) · [SQLite database](docs/data/bazaar.sqlite) · [Card records](data/cards.csv) · [All distributions](docs/data/keywords.csv)
 
-Compare how common each keyword is in *The Bazaar* with how widely heroes share it. The default graph shows **42 keywords on more than 10 items each** across 1,053 items and eight heroes. The table includes all 52 keywords. Neutrals and skills are off by default.
+Compare how common each keyword is in *The Bazaar* with how widely heroes share it. The default graph shows **42 keywords on more than 10 items each** across 1,053 items and eight heroes. The table includes all 52 keywords. Both views start with items and exclude neutrals.
 
 - **Horizontal position** shows the concentration index on a linear scale from 0 (evenly shared) to 1 (one pool).
 - **Vertical position and bubble area** show the share of distinct items matching a keyword. Square root spacing makes small percentages easier to distinguish. For example, 156 of the 1,053 items match Tech, so its share is 14.8%.
-- **Filter keywords** lets you hide or isolate points without changing the denominator or the table. Select a point or table row to see matching cards and filter by pool. Clear **More than 10 items** to include rare keywords. The cutoff counts distinct items even when skills are included.
+- **Filter keywords** lets you hide or isolate points without changing the denominator or the table. Select a point or table row to see matching cards and filter by pool. The graph defaults to **more than 10 items** or **more than 3 skills**, about 1% of each hero-only sample. Clear the cutoff to see rare keywords.
 - **Zoom** with the mouse wheel, a pinch, or the + and − buttons. Drag to pan and select **Reset view** to return to the full graph. More labels appear as space opens up. With the graph focused, use + and − to zoom, the arrow keys to pan, and 0 to reset.
-- **Include neutrals** adds the neutral pool. **Include skills** switches the denominator to all distinct items and skills in the selected pools. Both controls update the graph and table. With skills included, the table also offers a skills-only view.
+- **Include neutrals** adds the neutral pool to both views.
+- **Items / Skills** switches each view independently. The graph uses the selected card type for share, concentration and the minimum count. The table shows counts, concentration and matching cards for its own selection.
 
 ## What the index measures
 
@@ -22,7 +23,7 @@ All eight hero pools count even if some have no matches. Including neutrals reco
 
 - A card counts once per keyword in every explicitly named pool. Cards listed as shared by every hero go into Neutral. Shared skills can yield more pool appearances than distinct cards.
 - The keyword list is the union of a card’s **Tags** and **Relates to** fields. This covers card types, effects and mechanics the card interacts with. It counts a reference to a mechanic as well as directly providing it. No enchantment text or inferred text matches are added.
-- A card can match multiple keywords, so the shares can add up to more than 100%. In the table’s Shares mode, the first percentage is the fraction of the sample matching the keyword. Pool percentages divide the keyword’s appearances among the pools.
+- A card can match multiple keywords, so the shares can add up to more than 100%. Table cells show counts. Shading and tooltips show each pool’s share of the keyword’s appearances.
 - Pool size, changes between patches and undercoverage can affect the results. Shop frequency and player behavior are outside the sample.
 
 ## Data and coverage

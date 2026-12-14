@@ -8,11 +8,15 @@ const label = word => word.replace(/([a-z])([A-Z])/g, "$1 $2");
 const date = new Date(SNAPSHOT.date + "T12:00Z").toLocaleDateString("en-US", {month:"short",day:"numeric",year:"numeric",timeZone:"UTC"});
 const items = SNAPSHOT.cards.filter(([path]) => path.includes("items/")).length;
 const skills = SNAPSHOT.cards.length - items;
-const state = {mode:"count", sort:"index", desc:true};
+const defaults = {graph:"item", table:"item", sort:"index", desc:true};
+const state = {...defaults};
+// Three of 325 hero skills is close to the same share as ten of 1,053 items.
+const graphCutoff = {item:10, skill:3};
+const tableMinimum = {item:10, skill:graphCutoff.skill + 1};
 let model, tableModel;
 const hiddenWords = new Set();
 const allWords = new Set(SNAPSHOT.cards.flatMap(([,,,tags,related]) => [...tags,...related]));
-const unitTitle = source => ({item:"Items", skill:"Skills", all:"Cards"})[source.scope];
+const unitTitle = source => source.scope === "item" ? "Items" : "Skills";
 const unit = source => unitTitle(source).toLowerCase();
 const matches = (word, query) => word.toLowerCase().includes(query.trim().toLowerCase().replace(/\s/g,""));
 
@@ -31,30 +35,29 @@ const symbols = [
 function icon(i) {
   return '<svg aria-hidden="true" viewBox="0 0 24 24" style="color:'+colors[i]+'"><path d="'+symbols[i]+'"/></svg>';
 }
-function buttonGroup(attr,value) {
-  for (const button of document.querySelectorAll("[data-"+attr+"]")) {
-    button.setAttribute("aria-pressed",String(button.dataset[attr]===value));
+function syncButtons(view) {
+  for (const button of document.querySelectorAll("[data-"+view+"]")) {
+    button.setAttribute("aria-pressed",String(button.dataset[view]===state[view]));
   }
 }
-function poolBar(row) {
+function poolBar(row, pools) {
   return '<span class="stack" aria-hidden="true">' + row.counts.map((n,i) =>
-    n ? '<span title="'+model.pools[i].name+' · '+n+'" style="flex:'+n+';background:'+colors[i]+'"></span>' : "").join("") + '</span>';
+    n ? '<span title="'+pools[i].name+' · '+n+'" style="flex:'+n+';background:'+colors[i]+'"></span>' : "").join("") + '</span>';
 }
 function updateTable() {
-  $("skillFilter").hidden = model.scope === "item";
-  if ($("skillFilter").hidden) $("skillsOnly").checked = false;
-  tableModel = $("skillsOnly").checked ? analyze(SNAPSHOT,"skill",$("neutral").checked) : model;
-  $("minimumLabel").textContent = "At least 10 "+unit(tableModel);
+  tableModel = state.table === model.scope ? model : analyze(SNAPSHOT,state.table,$("neutral").checked);
+  if (+state.sort>=tableModel.pools.length) state.sort="index";
+  syncButtons("table");
+  $("minimumLabel").textContent = "At least "+tableMinimum[state.table]+" "+unit(tableModel);
   drawTable();
 }
 function drawTable() {
   const model = tableModel;
   const query = $("search").value;
   const rows=model.rows.filter(r=>matches(r.word, query) &&
-    (!$("minimum").checked || r.cards.length>=10));
+    (!$("minimum").checked || r.cards.length>=tableMinimum[state.table]));
   const key = state.sort;
-  const property = r => key==="index" ? r.score : key==="cards" ? r.cards.length :
-    r.counts[Number(key)] / (state.mode==="count"?1:r.total);
+  const property = r => key==="index" ? r.score : key==="cards" ? r.cards.length : r.counts[Number(key)];
   rows.sort((a,b)=>{
     const cmp=key==="name"?a.word.localeCompare(b.word):property(a)-property(b);
     return (state.desc ? -cmp : cmp) || b.cards.length-a.cards.length || a.word.localeCompare(b.word);
@@ -76,13 +79,12 @@ function drawTable() {
       const heat=Math.sqrt(fraction);
       const title=model.pools[i].name+" · "+n+" / "+r.total+" ("+percent(fraction)+")";
       return '<td title="'+title+'"><span class="heat" style="--heat:'+heat+';color:'+
-        (heat>=0.60?"white":n?"#241f3a":"#9e9aa6")+'">'+(n?(state.mode==="count"?n:percent(fraction)):"·")+'</span></td>';
+        (heat>=0.60?"white":n?"#241f3a":"#9e9aa6")+'">'+(n||"·")+'</span></td>';
     }).join("");
     const word=escapeHtml(r.word);
-    const value=state.mode==="count" ? fmt(r.cards.length) : percent(r.share);
     return '<tr data-word="'+word+'"><th scope="row"><button data-word="'+word+'">'+label(word)+
       ' <span aria-hidden="true">›</span></button></th><td><b>'+score(r.score)+'</b><div class="meter"><i style="width:'+
-      (100*r.score)+'%"></i></div></td><td title="'+shareText(r,model)+'">'+value+'</td>'+cells+'</tr>';
+      (100*r.score)+'%"></i></div></td><td title="'+shareText(r,model)+'">'+fmt(r.cards.length)+'</td>'+cells+'</tr>';
   }).join("");
 }
 
@@ -98,25 +100,20 @@ function showDetails(title, type, html) {
 }
 function showWord(word, source = model) {
   const r=source.words.get(word);
-  const combined=source.scope==="all";
   const counts=source.pools.map((p,i)=>{
     const n=r.counts[i];
-    const itemCount=combined ? r.cards.filter(c=>c.ids.includes(i)&&c.kind==="item").length : 0;
     return '<button class="poolRow" data-pool="'+i+'" aria-pressed="false" '+(!n?"disabled":"")+'>'+
-      '<span>'+icon(i)+p.name+'</span>'+
-      (combined ? '<span>'+itemCount+'</span><span>'+(n-itemCount)+'</span>' : "")+'<b>'+n+
+      '<span>'+icon(i)+p.name+'</span><b>'+n+
       '</b><span>'+percent(n/r.total)+'</span></button>';
   }).join("");
-  const headings = combined ? "<span>Items</span><span>Skills</span><span>Total</span>" :
-    "<span>"+unitTitle(source)+"</span>";
+  const graphAction = model.words.has(word) ? '<button class="textbtn" id="visibility">'+
+    (isVisible(word) ? "Hide from graph" : "Show on graph")+'</button>' : "";
   showDetails(label(word),score(r.score)+" index",
-    '<div class="summary"><b>'+shareText(r,source)+'</b><button class="textbtn" id="visibility">'+
-    (isVisible(word) ? "Hide from graph" : "Show on graph")+'</button></div>'+poolBar(r)+
-    '<div class="pools '+(combined ? "combined" : "")+'"><div class="poolRow labels"><span>Pool</span>'+
-    headings+'<span>Share</span></div>'+counts+'</div>'+
+    '<div class="summary"><b>'+shareText(r,source)+'</b>'+graphAction+'</div>'+poolBar(r,source.pools)+
+    '<div class="poolRow labels"><span>Pool</span><span>'+unitTitle(source)+'</span><span>Share</span></div>'+counts+
     '<div class="listHead"><h3 id="listTitle"></h3><button class="textbtn" id="clearPool">All pools</button></div>'+
     '<div id="cardList"></div>');
-  $("visibility").onclick = () => {
+  if (graphAction) $("visibility").onclick = () => {
     dialog.close();
     const fromGraph = chart.contains(document.activeElement);
     setVisible(word,!isVisible(word));
@@ -131,7 +128,7 @@ function showWord(word, source = model) {
     $("cardList").innerHTML=cards.map(c=>{
       const reason=[c.tags.includes(word)?"Tag":"",c.related.includes(word)?"Related":""].filter(Boolean).join(" + ");
       return '<a target="_blank" rel="noopener noreferrer" href="'+SNAPSHOT.source+c.path+'"><span><b>'+
-        escapeHtml(c.name)+' ↗</b><small>'+c.ids.map(i=>model.pools[i].name).join(", ")+'</small></span><span>'+
+        escapeHtml(c.name)+' ↗</b><small>'+c.ids.map(i=>source.pools[i].name).join(", ")+'</small></span><span>'+
         (c.kind==="item"?"Item":"Skill")+' · '+reason+'</span></a>';
     }).join("");
   }
@@ -144,7 +141,7 @@ const chart = $("chart");
 const plot = createPlot(chart);
 const cutoff = $("graphMinimum");
 function belowCutoff(word) {
-  return model.words.get(word).cards.filter(c => c.kind === "item").length <= 10;
+  return model.words.get(word).cards.length <= graphCutoff[state.graph];
 }
 function isVisible(word) {
   return !hiddenWords.has(word) && !(cutoff.checked && belowCutoff(word));
@@ -257,9 +254,9 @@ filter.onkeydown = event => {
 };
 document.addEventListener("click", event => {
   if (!filter.contains(event.target)) filter.open = false;
-  const target=event.target.closest("[data-word], [data-words], [data-only], [data-mode], [data-sort]");
+  const target=event.target.closest("[data-word], [data-words], [data-only], [data-graph], [data-table], [data-sort]");
   if (!target) return;
-  const {word,words,only,mode,sort}=target.dataset;
+  const {word,words,only,graph,table,sort}=target.dataset;
   if (words) openPoint(target,event);
   if (word) showWord(word, $("body").contains(target) ? tableModel : model);
   if (only) {
@@ -267,7 +264,8 @@ document.addEventListener("click", event => {
     filter.open = false;
     filter.querySelector("summary").focus();
   }
-  if (mode) {state.mode=mode;buttonGroup("mode",mode);drawTable();}
+  if (graph && graph!==state.graph) {state.graph=graph;updateGraph();}
+  if (table && table!==state.table) {state.table=table;updateTable();}
   if (sort) {
     state.desc=state.sort===sort?!state.desc:sort!=="name";
     state.sort=sort;
@@ -276,17 +274,18 @@ document.addEventListener("click", event => {
   }
 });
 
-function update() {
-  model = analyze(SNAPSHOT,$("skills").checked ? "all" : "item",$("neutral").checked);
-  if (+state.sort>=model.pools.length) state.sort="index";
-  buttonGroup("mode",state.mode);
+function updateGraph() {
+  model = analyze(SNAPSHOT,state.graph,$("neutral").checked);
+  syncButtons("graph");
+  $("cutoffLabel").textContent = "More than "+graphCutoff[state.graph]+" "+unit(model);
   drawGraph(true);
   drawChoices();
+}
+function update() {
+  updateGraph();
   updateTable();
 }
-$("skillsOnly").onchange=updateTable;
 $("neutral").onchange=update;
-$("skills").onchange=update;
 $("minimum").onchange=drawTable;
 $("search").oninput=drawTable;
 $("reset").onclick=()=>{
@@ -294,9 +293,8 @@ $("reset").onclick=()=>{
   $("minimum").checked=false;
   $("search").value="";
   $("neutral").checked=false;
-  $("skills").checked=false;
   hiddenWords.clear();
-  Object.assign(state,{mode:"count",sort:"index",desc:true});
+  Object.assign(state,defaults);
   update();
 };
 $("close").onclick=()=>dialog.close();
