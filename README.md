@@ -1,6 +1,6 @@
 # Bazaar Atlas
 
-[Explore the interactive charts](https://johnmcgue.github.io/bazaar-keywords/) · [SQLite database](docs/data/bazaar.sqlite) · [Card records](data/cards.csv) · [All distributions](docs/data/keywords.csv)
+[Explore the interactive charts](https://johnor12.github.io/bazaar-keywords/) · [SQLite database](docs/data/bazaar.sqlite) · [Card records](data/cards.csv) · [All distributions](docs/data/keywords.csv)
 
 Do recent heroes in *The Bazaar* use more specialized keywords? In this sample, **Jules, Karnok and The Dragons average 0.179**, compared with **0.116 for Vanessa, Pygmalien and Dooley**. The difference is larger for items (0.207 vs 0.129) than for skills (0.144 vs 0.119). The pattern varies by release. Stelle has the lowest average, and Dooley’s Core is exclusive despite being an original hero’s keyword.
 
@@ -63,6 +63,6 @@ JOIN card_pools USING (card)
 WHERE pool = 'Neutral' AND keyword = 'Tempo';
 ```
 
-The site is served from `main` under `/docs`. The [publishing script](scripts/publish.sh) uses GitHub CLI for the JohnMcGue account, pushes this project's main branch and checks the deployed HTML and data against the local files.
+The site is served from `main` under `/docs`. The [publishing script](scripts/publish.sh) uses GitHub CLI for the Johnor12 account, pushes this project's main branch and checks the deployed HTML and data against the local files.
 
 Independent fan project. Game names and trademarks belong to their respective owners. Data attribution goes to [BazaarHub](https://bazaarhub.gg/). The original skyline illustration uses SVG. [Lato](docs/assets/lato-license.txt) is bundled under the SIL Open Font License.

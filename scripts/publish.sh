@@ -2,12 +2,12 @@
 # Publish this checkout to GitHub Pages. Safe to rerun after a partial publish.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-repo=JohnMcGue/bazaar-keywords
-url=https://johnmcgue.github.io/bazaar-keywords/
+repo=Johnor12/bazaar-keywords
+url=https://johnor12.github.io/bazaar-keywords/
 api="repos/$repo"
 login=$(gh api user --jq .login)
-if [[ "${login,,}" != johnmcgue ]]; then
-    echo "Expected the JohnMcGue GitHub account. Active account is $login." >&2
+if [[ "${login,,}" != johnor12 ]]; then
+    echo "Expected the Johnor12 GitHub account. Active account is $login." >&2
     exit 1
 fi
 if [[ "$(git branch --show-current)" != main || -n "$(git status --porcelain)" ]]; then
