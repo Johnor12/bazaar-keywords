@@ -1,0 +1,17 @@
+{
+  "date": "2026-12-14",
+  "source": "https://bazaarhub.gg/",
+  "listed": {"item": 1263, "skill": 527},
+  "releaseSource": "https://senseos.gg/guides/the-bazaar/all-heroes/",
+  "pools": [
+    {"name":"Vanessa", "release":"Original"},
+    {"name":"Pygmalien", "release":"Original"},
+    {"name":"Dooley", "release":"Original"},
+    {"name":"Mak", "release":"Apr 2025"},
+    {"name":"Stelle", "release":"Aug 2025"},
+    {"name":"Jules", "release":"Nov 2025"},
+    {"name":"Karnok", "release":"Mar 2026"},
+    {"name":"The Dragons", "release":"Aug 2026"},
+    {"name":"Neutral", "release":null}
+  ]
+}
