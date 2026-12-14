@@ -23,6 +23,26 @@ function makeNode(id) {
 for(const [,id] of html.matchAll(/\bid="([\w-]+)"/g))nodes.set(id,makeNode(id));
 for(const [tag,id] of html.matchAll(/<input [^>]*id="([\w-]+)"[^>]*>/g))nodes.get(id).checked=/\bchecked\b/.test(tag);
 const $=id=>{assert.ok(nodes.has(id),id);return nodes.get(id);};
+// Approximate text and bubble measurements for pan, zoom and label tests.
+const chart=$("chart");
+const events={};
+let points;
+chart.classList={toggle(){},add(){},remove(){}};
+chart.clientWidth=1000;
+chart.clientHeight=400;
+chart.getBoundingClientRect=()=>({left:0,top:0});
+chart.addEventListener=(name,fn)=>{events[name]=fn;};
+chart.querySelectorAll=selector=>{
+  assert.equal(selector,".point");
+  const attrs=/data-words="([^"]+)" data-score="([^"]+)" data-share="([^"]+)" style="[^"]*--diameter:([^"]+)"/g;
+  points=Array.from(chart.innerHTML.matchAll(attrs),([,words,score,share,diameter])=>{
+    assert.ok(Math.abs(diameter**2-share)<1e-10);
+    const name={offsetWidth:85,offsetHeight:16,style:{}};
+    return {dataset:{words,score,share},name,style:{setProperty(){}},
+      querySelector:()=>name,getBoundingClientRect:()=>({width:diameter*68})};
+  });
+  return points;
+};
 const document={
   getElementById:$,querySelectorAll(){return [];},
   addEventListener(name,fn){handlers[name]=fn;}
@@ -41,19 +61,66 @@ const tableWords=()=>Array.from($("body").innerHTML.matchAll(/<tr data-word="([^
 assert.equal($("neutral").checked,false);
 assert.equal($("skills").checked,false);
 assert.equal($("sample").textContent,"1,053 items · 8 pools");
-assert.equal($("selected").textContent,"52/52");
-assert.deepEqual(graphWords(),tableWords());
+assert.equal($("graphMinimum").checked,true);
+assert.equal($("selected").textContent,"42/52");
+assert.equal(tableWords().length,52);
+assert.equal(graphWords().length,42);
+assert.ok(graphWords().includes("Core")); // Eleven items
+assert.ok(!graphWords().includes("Ray"));
 assert.match($("chart").innerHTML,/Damage, 0.009 index, 35.8% · 377 of 1,053 items/);
 assert.match($("chart").innerHTML,/Rage, 1.000 index, 6.3% · 66 of 1,053 items/);
 assert.doesNotMatch($("head").innerHTML,/Neutral/);
 const originalGraph=$("chart").innerHTML;
 const originalTable=$("body").innerHTML;
-const overlapping=originalGraph.match(/data-words="([^"]*\|[^"]*)"/)[1];
+const labels=()=>points.filter(p=>!p.hidden && p.name.style.visibility==="visible").length;
+const initialLabels=labels();
+const initialGrid=$("grid").innerHTML;
+$("zoomIn").onclick();
+assert.equal($("zoomLevel").textContent,"1.5×");
+assert.ok(labels()>initialLabels);
+assert.notEqual($("grid").innerHTML,initialGrid);
+const anchor=points.find(p=>p.dataset.words==="Flying");
+const originalX=parseFloat(anchor.style.left);
+const pointer={button:0,pointerId:1,clientX:400,clientY:200,target:{setPointerCapture(){}}};
+chart.onpointerdown(pointer);
+chart.onpointermove({...pointer,clientX:300});
+chart.onpointerup(pointer);
+assert.ok(Math.abs(parseFloat(anchor.style.left)-originalX+100)<1e-6);
+let suppressed=false;
+events.click({detail:1,stopPropagation(){suppressed=true;}});
+assert.ok(suppressed);
+const clientX=parseFloat(anchor.style.left), clientY=parseFloat(anchor.style.top);
+events.wheel({clientX,clientY,deltaY:-150,preventDefault(){}});
+assert.ok(Math.abs(parseFloat(anchor.style.left)-clientX)<1e-6);
+assert.ok(Math.abs(parseFloat(anchor.style.top)-clientY)<1e-6);
+chart.onkeydown({key:"0",preventDefault(){}});
+assert.equal($("zoomLevel").textContent,"1×");
+assert.equal($("grid").innerHTML,initialGrid);
+assert.equal(labels(),initialLabels);
+assert.equal($("body").innerHTML,originalTable);
+
+toggle("neutral",true);
+assert.equal($("selected").textContent,"43/53");
+assert.ok(!graphWords().includes("Ray")); // Exactly ten with neutrals
+toggle("skills",true);
+assert.ok(!graphWords().includes("Ray"));
+$("reset").onclick();
+click({word:"Ray"});
+assert.match($("detailContent").innerHTML,/Show on graph/);
+$("visibility").onclick();
+assert.equal($("selected").textContent,"43/52");
+assert.equal($("graphMinimum").checked,false);
+assert.ok(graphWords().includes("Ray"));
+$("reset").onclick();
+toggle("graphMinimum",false);
+assert.deepEqual(graphWords(),tableWords());
+const overlapping=$("chart").innerHTML.match(/data-words="([^"]*\|[^"]*)"/)[1];
 click({words:overlapping});
 assert.match($("detailContent").innerHTML,/Absorb Freeze/);
 click({word:"AbsorbFreeze"});
 assert.equal($("detailTitle").textContent,"Absorb Freeze");
 $("close").onclick();
+toggle("graphMinimum",true);
 click({words:"Tempo"});
 assert.equal($("details").open,true);
 assert.doesNotMatch($("cardList").innerHTML,/Debut Album/);
@@ -119,9 +186,10 @@ assert.equal($("empty").hidden,true);
 assert.equal($("neutral").checked,false);
 assert.equal($("skills").checked,false);
 assert.equal($("skillsOnly").checked,false);
+assert.equal($("graphMinimum").checked,true);
 assert.equal($("chart").innerHTML,originalGraph);
 assert.equal($("body").innerHTML,originalTable);
 toggle("minimum",true);
 assert.doesNotMatch($("body").innerHTML,/AbsorbFreeze/);
 assert.equal($("chart").innerHTML,originalGraph);
-console.log("Verified graph, shares, keyword selection, table, filters, sorting, details and reset.");
+console.log("Verified bubble sizes, pan, zoom, labels, keyword selection, table, filters, sorting, details and reset.");

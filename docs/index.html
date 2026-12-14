@@ -6,10 +6,11 @@
   <title>Keyword concentration in The Bazaar · Bazaar Atlas</title>
   <meta name="description" content="Explore how common each keyword is in The Bazaar and how its items and skills are distributed across heroes.">
   <link rel="icon" href="assets/mark.svg">
-  <link rel="stylesheet" href="style.css?v=2">
+  <link rel="stylesheet" href="style.css?v=3">
   <script src="data/snapshot.js" defer></script>
   <script src="analysis.js?v=2" defer></script>
-  <script src="app.js?v=2" defer></script>
+  <script src="plot.js?v=3" defer></script>
+  <script src="app.js?v=3" defer></script>
 </head>
 <body id="top">
   <a class="skip" href="#keywords">Skip to keyword table</a>
@@ -46,14 +47,23 @@
           </div>
         </details>
         <span id="sample" aria-live="polite"></span>
+        <label class="check cutoff"><input type="checkbox" id="graphMinimum" checked autocomplete="off">More than 10 items</label>
         <label class="toggle"><input type="checkbox" id="neutral" autocomplete="off"><span></span>Include neutrals</label>
         <label class="toggle"><input type="checkbox" id="skills" autocomplete="off"><span></span>Include skills</label>
       </div>
       <figure aria-labelledby="yTitle xTitle" aria-describedby="guide">
-        <div class="axis"><span id="yTitle">Share of items</span> <small>Square root scale</small></div>
-        <div id="chart"></div>
+        <div class="axis">
+          <div><span id="yTitle">Share of items</span> <small>Square root scale</small></div>
+          <div class="zoom" role="group" aria-label="Graph zoom">
+            <button id="zoomOut" aria-label="Zoom out" title="Zoom out (−)">−</button>
+            <span id="zoomLevel">1×</span>
+            <button id="zoomIn" aria-label="Zoom in" title="Zoom in (+)">+</button>
+            <button id="resetView" title="Reset zoom and position (0)">Reset view</button>
+          </div>
+        </div>
+        <div id="chart" tabindex="0" role="group" aria-label="Keyword graph. Use plus and minus to zoom, arrow keys to pan and 0 to reset." aria-describedby="guide"></div>
         <div class="axis bottom"><small>Evenly shared</small><span id="xTitle">Concentration index</span><small>One pool only</small></div>
-        <figcaption id="guide">Select a point to explore its cards. A number marks keywords with identical values.</figcaption>
+        <figcaption id="guide">Bubble area shows share. Scroll or pinch to zoom, drag to pan, and select a bubble to see its cards.</figcaption>
       </figure>
     </section>
     <section id="keywords">

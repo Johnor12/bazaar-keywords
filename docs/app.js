@@ -111,7 +111,7 @@ function showWord(word, source = model) {
     "<span>"+unitTitle(source)+"</span>";
   showDetails(label(word),score(r.score)+" index",
     '<div class="summary"><b>'+shareText(r,source)+'</b><button class="textbtn" id="visibility">'+
-    (hiddenWords.has(word) ? "Show on graph" : "Hide from graph")+'</button></div>'+poolBar(r)+
+    (isVisible(word) ? "Hide from graph" : "Show on graph")+'</button></div>'+poolBar(r)+
     '<div class="pools '+(combined ? "combined" : "")+'"><div class="poolRow labels"><span>Pool</span>'+
     headings+'<span>Share</span></div>'+counts+'</div>'+
     '<div class="listHead"><h3 id="listTitle"></h3><button class="textbtn" id="clearPool">All pools</button></div>'+
@@ -119,7 +119,7 @@ function showWord(word, source = model) {
   $("visibility").onclick = () => {
     dialog.close();
     const fromGraph = chart.contains(document.activeElement);
-    setVisible(word,hiddenWords.has(word));
+    setVisible(word,!isVisible(word));
     drawChoices();
     if (fromGraph) filter.querySelector("summary").focus({preventScroll:true});
   };
@@ -140,16 +140,22 @@ function showWord(word, source = model) {
   for(const el of dialog.querySelectorAll("[data-pool]")) el.onclick=()=>list(+el.dataset.pool);
 }
 
-// Square root spacing separates low shares. The scale uses the whole sample
-// so hiding keywords never changes the position of the remaining points.
 const chart = $("chart");
+const plot = createPlot(chart);
+const cutoff = $("graphMinimum");
+function belowCutoff(word) {
+  return model.words.get(word).cards.filter(c => c.kind === "item").length <= 10;
+}
+function isVisible(word) {
+  return !hiddenWords.has(word) && !(cutoff.checked && belowCutoff(word));
+}
 function shareText(row, source = model) {
   return percent(row.share)+" · "+row.cards.length+" of "+fmt(source.cards.length)+" "+unit(source);
 }
 
-function drawGraph() {
+function drawGraph(resetView = false) {
   const groups = new Map();
-  const visible = model.rows.filter(r => !hiddenWords.has(r.word));
+  const visible = model.rows.filter(r => isVisible(r.word));
   for (const r of visible.sort((a,b) => b.share - a.share || b.score - a.score)) {
     const key = r.cards.length + "/" + r.score;
     if (!groups.has(key)) groups.set(key, []);
@@ -161,74 +167,33 @@ function drawGraph() {
   if (!visible.length) {
     chart.innerHTML = '<div class="noPoints">No keywords selected. <button class="textbtn" id="restore">Show all</button></div>';
     $("restore").onclick = () => selectWords(allWords);
+    plot.setData(0,true);
     return;
   }
-  const maxShare = Math.ceil(10 * Math.max(...model.rows.map(r => r.share))) * 10;
-  const yPosition = pct => 100 * (1 - Math.sqrt(pct / maxShare));
-  const shares = [0,2,5];
-  for (let i=10; i<=maxShare; i+=10) shares.push(i);
-  const ticks = Array.from({length:11}, (_,i) =>
-    '<div class="gridX" style="left:'+10*i+'%"><span>'+i/10+'</span></div>'
-  ).join("") + shares.map(n =>
-    '<div class="gridY" style="top:'+yPosition(n)+'%"><span>'+n+'%</span></div>'
-  ).join("");
+  // The full sample determines the scale, independent of keyword visibility.
+  const maxShare = Math.ceil(10 * Math.max(...model.rows.map(r => r.share))) / 10;
   const points = Array.from(groups.values(), rows => {
     const first = rows[0];
     const names = rows.map(r => escapeHtml(label(r.word))).join(", ");
     const index = score(first.score)+" index";
-    const size = rows.length > 1 ? 22 : 11 + 13 * Math.sqrt(first.share);
-    const style = 'left:'+100*first.score+'%;top:'+yPosition(100*first.share)+'%;--size:'+size+
-      'px;--level:'+100*first.score+'%';
-    return '<button class="point" data-words="'+rows.map(r => escapeHtml(r.word)).join("|")+'" style="'+style+
-      '" aria-label="'+names+', '+index+', '+shareText(first)+'">'+
-      '<span class="dot">'+(rows.length > 1 ? rows.length : "")+'</span>'+
-      (rows.length === 1 ? '<span class="pointName">'+names+' <small>'+percent(first.share)+'</small></span>' : "")+
+    const name = rows.length === 1 ? names : rows.length+" keywords";
+    return '<button class="point" data-words="'+rows.map(r => escapeHtml(r.word)).join("|")+
+      '" data-score="'+first.score+'" data-share="'+first.share+'" style="--level:'+100*first.score+
+      '%;--diameter:'+Math.sqrt(first.share)+'" aria-label="'+names+', '+index+', '+shareText(first)+'">'+
+      '<span class="dot"></span><span class="pointName">'+name+' <small>'+percent(first.share)+'</small></span>'+
       '<span class="tip"><b>'+names+'</b><span>'+index+'</span><span>'+shareText(first)+'</span></span></button>';
   });
-  chart.innerHTML = ticks + points.join("");
-  placeLabels();
+  chart.innerHTML = '<div id="grid" aria-hidden="true"></div>'+points.join("");
+  plot.setData(maxShare,resetView);
 }
-
-// Place labels in descending order of share. Leave a name to the tooltip when
-// there is no room, but keep every point at its actual data coordinates.
-function placeLabels() {
-  const width = chart.clientWidth, height = chart.clientHeight;
-  const points = Array.from(chart.querySelectorAll(".point"), el => {
-    const name = el.querySelector(".pointName");
-    return {el, name, x:el.offsetLeft, y:el.offsetTop, radius:el.offsetWidth/2, w:name?.offsetWidth, h:name?.offsetHeight};
-  });
-  const boxes = points.map(({x,y,radius:r}) => [x-r, y-r, x+r, y+r]);
-  let remaining = Math.max(12, Math.round(width / 49));
-  for (const {el,name,x,y,radius,w,h} of points) {
-    el.style.setProperty("--tip-offset", Math.max(103-x, Math.min(0,width-x-103))+"px");
-    if (!name) continue;
-    name.style.visibility = "hidden";
-    name.style.left = (x > width/2 ? -w : 0)+"px";
-    if (!remaining) continue;
-    const gap = radius + 4;
-    for (const [dx,dy] of [[-w/2,-gap-h],[-w/2,gap],[gap,-h/2],[-w-gap,-h/2]]) {
-      const l=x+dx, t=y+dy, r=l+w, b=t+h;
-      if (l < -3 || t < -18 || r > width+5 || b > height+8) continue;
-      if (boxes.some(box => l < box[2]+3 && r > box[0]-3 && t < box[3]+3 && b > box[1]-3)) continue;
-      boxes.push([l-4,t-2,r+4,b+2]);
-      name.style.left = radius+dx+"px";
-      name.style.top = radius+dy+"px";
-      name.style.visibility = "visible";
-      remaining--;
-      break;
-    }
-  }
-}
-new ResizeObserver(placeLabels).observe(chart);
-document.fonts.ready.then(placeLabels);
 
 function openPoint(point, event) {
   const words = point.dataset.words.split("|");
   // A nearby point can cover another mark, especially on small screens.
   // Labels and keyboard activation already identify the intended point.
   if (event.detail && !event.target.closest(".pointName")) {
-    const radius = event.pointerType === "touch" ? 20 : point.offsetWidth / 2 + 2;
-    for (const other of chart.querySelectorAll(".point")) {
+    const radius = event.pointerType === "touch" ? 20 : Math.max(10,point.offsetWidth / 2 + 2);
+    for (const other of chart.querySelectorAll(".point:not([hidden])")) {
       if (other !== point && Math.hypot(point.offsetLeft-other.offsetLeft,point.offsetTop-other.offsetTop)<radius) {
         words.push(...other.dataset.words.split("|"));
       }
@@ -248,21 +213,31 @@ function drawChoices() {
   $("choices").innerHTML = rows.map(({word}) => {
     const name = escapeHtml(label(word));
     return '<div class="choice"><label class="check"><input type="checkbox" value="'+escapeHtml(word)+'" '+
-      (hiddenWords.has(word) ? "" : "checked")+'>'+name+'</label>'+
+      (isVisible(word) ? "checked" : "")+'>'+name+'</label>'+
       '<button class="textbtn" data-only="'+escapeHtml(word)+'" aria-label="Show only '+name+'">Only</button></div>';
   }).join("") || '<p>No keywords found</p>';
 }
 function selectWords(words) {
+  cutoff.checked = false;
   hiddenWords.clear();
   for (const word of allWords) if (!words.has(word)) hiddenWords.add(word);
   drawChoices();
-  drawGraph();
+  drawGraph(true);
 }
 function setVisible(word, show) {
+  // An explicit choice can add one rare keyword without revealing the rest.
+  if (show && cutoff.checked && belowCutoff(word)) {
+    for (const row of model.rows) if (belowCutoff(row.word)) hiddenWords.add(row.word);
+    cutoff.checked = false;
+  }
   if (show) hiddenWords.delete(word);
   else hiddenWords.add(word);
-  drawGraph();
+  drawGraph(show);
 }
+cutoff.onchange = () => {
+  drawGraph(true);
+  drawChoices();
+};
 $("choices").onchange = ({target}) => setVisible(target.value,target.checked);
 $("showAll").onclick = () => selectWords(allWords);
 $("hideAll").onclick = () => selectWords(new Set());
@@ -305,7 +280,7 @@ function update() {
   model = analyze(SNAPSHOT,$("skills").checked ? "all" : "item",$("neutral").checked);
   if (+state.sort>=model.pools.length) state.sort="index";
   buttonGroup("mode",state.mode);
-  drawGraph();
+  drawGraph(true);
   drawChoices();
   updateTable();
 }
@@ -315,6 +290,7 @@ $("skills").onchange=update;
 $("minimum").onchange=drawTable;
 $("search").oninput=drawTable;
 $("reset").onclick=()=>{
+  cutoff.checked=true;
   $("minimum").checked=false;
   $("search").value="";
   $("neutral").checked=false;
