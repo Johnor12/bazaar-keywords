@@ -104,8 +104,9 @@ function showDetails(title, type, html) {
   $("detailTitle").textContent=title;
   $("detailLabel").textContent=type;
   $("detailContent").innerHTML=html;
-  $("detailContent").scrollTop=0;
   if (!dialog.open) dialog.showModal();
+  // A closed dialog ignores scrollTop and reopens at its previous offset, so reset once it is shown.
+  $("detailContent").scrollTop=0;
   $("close").focus({preventScroll:true});
 }
 function showHero(id) {
